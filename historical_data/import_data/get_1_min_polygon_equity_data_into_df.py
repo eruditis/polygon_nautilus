@@ -74,7 +74,8 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
 
     resp = [{'symbol': d['symbol'], 'bar_time_start': d['bar_time_start'], 'open': d['bar_open'], 'high': d['bar_high'],
              'low': d['bar_low'], 'close': d['bar_close'], 'volume': d['bar_volume'], 'vwap': d['bar_vwap'],
-             'timestamp': d['timestamp'], 'save_date': d['save_date']
+             'timestamp': d['timestamp'], 'utc_datetime': d['timestamp'].strftime('%Y-%m-%d %H:%M:%S'), 
+             'utc_date': d['timestamp'].strftime('%Y-%m-%d'), 'utc_time': d['timestamp'].strftime('%H:%M:%S')
              } for d in resp]
 
     return resp
