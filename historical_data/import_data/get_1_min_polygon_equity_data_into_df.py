@@ -48,45 +48,23 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
                                                   , full_range=True, run_parallel=True
                                                   , high_volatility=True, warnings=False, adjusted=True)
 
+    ohlcv_data = []
     for d in resp:
-        d.setdefault('a')
-        d.setdefault('op')
-        d.setdefault('n')
-        d.setdefault('vw')
-        if 'a' in d:
-            del d['a']
-        if 'n' in d:
-            del d['n']
-        if 'op' in d:
-            del d['op']
-    resp = [{'v': d['v'], 'vw': d['vw'], 'o': d['o'], 'c': d['c'], 'h': d['h'], 'l': d['l'], 't': d['t']} for d in resp]
-    for d in resp:
-        d['bar_volume'] = d.pop('v')
-        d['bar_vwap'] = d.pop('vw')
-        d['bar_open'] = d.pop('o')
-        d['bar_close'] = d.pop('c')
-        d['bar_high'] = d.pop('h')
-        d['bar_low'] = d.pop('l')
-        d['bar_time_start'] = d.pop('t')
-        d['symbol'] = ticker
-        d['bar_volume'] = int(d['bar_volume'])
-        d['timestamp'] = unix_convert(d['bar_time_start'] * 1000000 + 59999999999)  # add 1 minute -1 nanoseconds
-        d['save_date'] = datetime.now(timezone.utc)
-
-    ohlcv_data = [Polygon1MinOHLCV(
-        symbol=d['symbol'],
-        bar_time_start=d['bar_time_start'],
-        open=d['bar_open'],
-        high=d['bar_high'],
-        low=d['bar_low'],
-        close=d['bar_close'],
-        volume=d['bar_volume'],
-        vwap=d['bar_vwap'],
-        timestamp=d['timestamp'],
-        utc_datetime=d['timestamp'].strftime('%Y-%m-%d %H:%M:%S'),
-        utc_date=d['timestamp'].strftime('%Y-%m-%d'),
-        utc_time=d['timestamp'].strftime('%H:%M:%S')
-    ) for d in resp]
+        timestamp = unix_convert(d['t'] * 1000000 + 59999999999)  # add 1 minute -1 nanoseconds
+        ohlcv_data.append(Polygon1MinOHLCV(
+            symbol=ticker,
+            bar_time_start=d['t'],
+            open=d['o'],
+            high=d['h'],
+            low=d['l'],
+            close=d['c'],
+            volume=int(d['v']),
+            vwap=d['vw'],
+            timestamp=timestamp,
+            utc_datetime=timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+            utc_date=timestamp.strftime('%Y-%m-%d'),
+            utc_time=timestamp.strftime('%H:%M:%S')
+        ))
 
     return ohlcv_data
 
