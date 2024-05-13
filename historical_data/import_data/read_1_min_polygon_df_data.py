@@ -1,31 +1,40 @@
 import os
-import pandas as pd
 from datetime import date
+from sqlmodel import select
+from sqlalchemy.orm import Session
+from sqlmodel__polygon_1_min_ohlcv import Polygon1MinOHLCV
 
 
-def read_polygon_data(symbol: str, from_date: date, thru_date: date):
-    data_files = [f for f in os.listdir(".data") if f.startswith(f"{symbol}_") and f.endswith(".parquet")]
-    
-    for file in data_files:
-        file_from_date = date.fromisoformat(file.split("_")[1])
-        file_thru_date = date.fromisoformat(file.split("_")[2].split(".")[0])
-        
-        if file_from_date <= from_date and file_thru_date >= thru_date:
-            file_path = os.path.join(".data", file)
-            df = pd.read_parquet(file_path)
-            df = df[(df.index >= pd.Timestamp(from_date, tz='UTC')) & (df.index <= pd.Timestamp(thru_date, tz='UTC'))]
-            
-            print(f"Data loaded from {file_path}")
-            print(f"Displaying first 100 rows:\n")
-            print(df.head(100))
-            return
-    
-    print(f"No data file found for {symbol} covering the range from {from_date} to {thru_date}")
+def read_polygon_data(session: Session, symbol: str, from_date: date, thru_date: date):
+    statement = select(Polygon1MinOHLCV).where(
+        Polygon1MinOHLCV.symbol == symbol,
+        Polygon1MinOHLCV.timestamp >= from_date,
+        Polygon1MinOHLCV.timestamp <= thru_date
+    )
+    results = session.exec(statement).all()
 
+    if results:
+        print(f"Loaded {len(results)} rows for {symbol} from {from_date} to {thru_date}")
+        print(f"Displaying first 100 rows:\n")
+        for row in results[:100]:
+            print(row)
+    else:
+        print(f"No data found for {symbol} from {from_date} to {thru_date}")
+
+
+from sqlmodel import create_engine, SQLModel
 
 if __name__ == "__main__":
     symbol = "QQQ"
-    from_date = date(2015, 5, 1)
+    from_date = date(2015, 5, 1) 
     thru_date = date(2015, 7, 1)
 
-    read_polygon_data(symbol, from_date, thru_date)
+    sqlite_file_name = "polygon_1min_ohlcv.db"
+    sqlite_url = f"sqlite:///{sqlite_file_name}"
+
+    engine = create_engine(sqlite_url, echo=True)
+
+    SQLModel.metadata.create_all(engine)
+
+    with Session(engine) as session:
+        read_polygon_data(session, symbol, from_date, thru_date)
