@@ -8,17 +8,6 @@ import pytz
 import config
 from datetime import timezone
 import asyncio
-from nautilus_trader.persistence.wranglers import BarDataWrangler
-from nautilus_trader.model.currencies import USD
-from nautilus_trader.model.data import BarType, BarSpecification
-from nautilus_trader.model.enums import AssetClass, AggregationSource, BarAggregation, PriceType
-from nautilus_trader.model.identifiers import InstrumentId
-from nautilus_trader.model.identifiers import Symbol
-from nautilus_trader.model.identifiers import Venue
-from nautilus_trader.model.instruments.equity import Equity
-from nautilus_trader.model.objects import Price
-from nautilus_trader.model.objects import Quantity
-from nautilus_trader.persistence.catalog import ParquetDataCatalog
 
 # import uvloop  # Unix only
 from polygon import StocksClient
@@ -91,18 +80,6 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
     return resp
 
 
-def generic_equity(ticker_symbol: str, ticker_venue: str, currency, cik) -> Equity:
-    return Equity(
-        instrument_id=InstrumentId(Symbol(ticker_symbol), Venue(ticker_venue)),
-        raw_symbol=Symbol(ticker_symbol),
-        currency=USD,
-        price_precision=2,
-        price_increment=Price.from_str("0.01"),
-        lot_size=Quantity.from_int(1),
-        isin=cik,  # we should be converting this to isin...
-        ts_event=0,
-        ts_init=0,
-    )
 
 
 def get_polygon_key():
@@ -128,8 +105,6 @@ async def main():
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
     try:
-        catalog_path = "C:/Repos/polygon_nautilus/.data/polygon/1_min_bar"
-        catalog = ParquetDataCatalog(catalog_path)
         start_date = date(2014, 4, 1)
         end_date = date(2024, 3, 26)
 
@@ -167,36 +142,9 @@ async def main():
                 # print("Time to dataframe:", time.time() - t)
 
                 # t = time.time()
-                ticker.setdefault("cik", "")
-
-                try:
-                    instrument = generic_equity(ticker['ticker'], ticker['primary_exchange'], USD, str(ticker['cik']))
-                except Exception as e:
-                    print(e)
-                    traceback.print_exc()
-                    print(f"ERROR:: Bugger, couldn't create an instrument. Ah well, sally forth!")
-                    continue
-
-                try:
-                    bar_type = BarType(
-                        instrument.id,
-                        BarSpecification(1, BarAggregation.MINUTE, PriceType.LAST),
-                        AggregationSource.EXTERNAL,  # Bars are aggregated in the data already
-                    )
-                    wrangler = BarDataWrangler(bar_type, instrument)
-                    ticks = wrangler.process(data=df[['open', 'high', 'low', 'close', 'volume']], ts_init_delta=1)
-                    # print("Time to wrangle:", time.time() - t)
-
-                    # t = time.time()
-                    catalog.write_data([instrument])
-                    catalog.write_data(ticks)
-                    print("Time to persist:", time.time() - t)
-                except Exception as e:
-                    print(e)
-                    traceback.print_exc()
-                    print(
-                        f"ERROR:: Bugger, couldn't create bar_type, wrangler, ticks, or commit. Ah well, sally forth!")
-                    continue
+                output_file = f"polygon_1min_bars_{ticker['ticker']}.parquet"
+                df.to_parquet(output_file)
+                print(f"Persisted data for {ticker['ticker']} to {output_file}")
             else:
                 print(f"No data for {ticker['ticker']}, carrying on")
 
