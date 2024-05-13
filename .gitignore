@@ -139,3 +139,4 @@ dmypy.json
 .data/
 nautilus_catalog/
 sessions_data/
+.aider*
