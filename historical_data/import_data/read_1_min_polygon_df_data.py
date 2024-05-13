@@ -13,7 +13,7 @@ def read_polygon_data(symbol: str, from_date: date, thru_date: date):
         if file_from_date <= from_date and file_thru_date >= thru_date:
             file_path = os.path.join(".data", file)
             df = pd.read_parquet(file_path)
-            df = df[(df.index >= pd.Timestamp(from_date)) & (df.index <= pd.Timestamp(thru_date))]
+            df = df[(df.index >= pd.Timestamp(from_date, tz='UTC')) & (df.index <= pd.Timestamp(thru_date, tz='UTC'))]
             
             print(f"Data loaded from {file_path}")
             print(f"Displaying first 100 rows:\n")
