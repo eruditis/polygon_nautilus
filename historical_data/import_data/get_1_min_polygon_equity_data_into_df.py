@@ -124,7 +124,7 @@ async def main():
                 # print("Time to data:", time.time() - t)
 
                 # t = time.time()
-                df = pd.DataFrame([t.dict() for t in ticker_dict]) 
+                df = pd.DataFrame([t.model_dump() for t in ticker_dict])
                 df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
                 df.set_index('timestamp', inplace=True)
                 df = df[(df.index >= pd.Timestamp(start_date, tz='UTC')) & (df.index <= pd.Timestamp(end_date, tz='UTC'))]
