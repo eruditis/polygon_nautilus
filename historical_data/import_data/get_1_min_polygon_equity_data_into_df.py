@@ -8,6 +8,7 @@ import pytz
 import config
 from datetime import timezone
 import asyncio
+from sqlmodel__polygon_1_min_ohlcv import Polygon1MinOHLCV
 
 # import uvloop  # Unix only
 from polygon import StocksClient
@@ -72,13 +73,22 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
         d['timestamp'] = unix_convert(d['bar_time_start'] * 1000000 + 59999999999)  # add 1 minute -1 nanoseconds
         d['save_date'] = datetime.now(timezone.utc)
 
-    resp = [{'symbol': d['symbol'], 'bar_time_start': d['bar_time_start'], 'open': d['bar_open'], 'high': d['bar_high'],
-             'low': d['bar_low'], 'close': d['bar_close'], 'volume': d['bar_volume'], 'vwap': d['bar_vwap'],
-             'timestamp': d['timestamp'], 'utc_datetime': d['timestamp'].strftime('%Y-%m-%d %H:%M:%S'), 
-             'utc_date': d['timestamp'].strftime('%Y-%m-%d'), 'utc_time': d['timestamp'].strftime('%H:%M:%S')
-             } for d in resp]
+    ohlcv_data = [Polygon1MinOHLCV(
+        symbol=d['symbol'],
+        bar_time_start=d['bar_time_start'],
+        open=d['bar_open'],
+        high=d['bar_high'],
+        low=d['bar_low'],
+        close=d['bar_close'],
+        volume=d['bar_volume'],
+        vwap=d['bar_vwap'],
+        timestamp=d['timestamp'],
+        utc_datetime=d['timestamp'].strftime('%Y-%m-%d %H:%M:%S'),
+        utc_date=d['timestamp'].strftime('%Y-%m-%d'),
+        utc_time=d['timestamp'].strftime('%H:%M:%S')
+    ) for d in resp]
 
-    return resp
+    return ohlcv_data
 
 
 
@@ -143,7 +153,8 @@ async def main():
                 # print("Time to data:", time.time() - t)
 
                 # t = time.time()
-                df = pd.DataFrame(ticker_dict)
+                df = pd.DataFrame([t.dict() for t in ticker_dict]) 
+                df['timestamp'] = pd.to_datetime(df['timestamp'], utc=True)
                 df.set_index('timestamp', inplace=True)
                 df = df[(df.index >= pd.Timestamp(start_date, tz='UTC')) & (df.index <= pd.Timestamp(end_date, tz='UTC'))]
                 # print("Time to dataframe:", time.time() - t)
