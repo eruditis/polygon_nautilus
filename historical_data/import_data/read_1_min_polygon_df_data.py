@@ -25,7 +25,7 @@ def read_polygon_data(symbol: str, from_date: date, thru_date: date):
 
 if __name__ == "__main__":
     symbol = "QQQ"
-    from_date = date(2014, 4, 1)
-    thru_date = date(2024, 3, 26)
+    from_date = date(2015, 5, 1)
+    thru_date = date(2015, 7, 1)
 
     read_polygon_data(symbol, from_date, thru_date)
