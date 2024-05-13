@@ -2,6 +2,7 @@ import os
 import pandas as pd
 from datetime import date
 
+
 def read_polygon_data(symbol: str, from_date: date, thru_date: date):
     file_path = f".data/{symbol}_{from_date}_{thru_date}.parquet"
     
@@ -12,6 +13,7 @@ def read_polygon_data(symbol: str, from_date: date, thru_date: date):
         print(df.head(100))
     else:
         print(f"No data file found for {symbol} from {from_date} to {thru_date}")
+
 
 if __name__ == "__main__":
     symbol = "QQQ"
