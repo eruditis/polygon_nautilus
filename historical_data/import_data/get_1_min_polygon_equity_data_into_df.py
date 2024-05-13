@@ -101,12 +101,17 @@ def ticker_factory():
         ref_client.close()
 
 
+import os
+
 async def main():
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
     try:
         start_date = date(2014, 4, 1)
         end_date = date(2024, 3, 26)
+        
+        # Create the .data directory if it doesn't exist
+        os.makedirs(".data", exist_ok=True)
 
         ticker_list = ticker_factory()
         for ticker in ticker_list:
@@ -142,9 +147,9 @@ async def main():
                 # print("Time to dataframe:", time.time() - t)
 
                 # t = time.time()
-                output_file = f"polygon_1min_bars_{ticker['ticker']}.parquet"
-                df.to_parquet(output_file)
-                print(f"Persisted data for {ticker['ticker']} to {output_file}")
+                output_file = f".data/{ticker['ticker']}_{start_date}_{end_date}.parquet"
+                df.to_parquet(output_file, index=True)
+                print(f"Persisted data for {ticker['ticker']} from {start_date} to {end_date} to {output_file}")
             else:
                 print(f"No data for {ticker['ticker']}, carrying on")
 
