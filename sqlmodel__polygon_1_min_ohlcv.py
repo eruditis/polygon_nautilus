@@ -13,6 +13,3 @@ class Polygon1MinOHLCV(SQLModel, table=True):
     volume: int
     vwap: float
     timestamp: datetime
-    utc_datetime: str
-    utc_date: str
-    utc_time: str

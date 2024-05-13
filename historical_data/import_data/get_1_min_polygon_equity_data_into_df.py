@@ -57,10 +57,7 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
             close=d['c'],
             volume=int(d['v']),
             vwap=d['vw'],
-            timestamp=timestamp,
-            utc_datetime=timestamp.strftime('%Y-%m-%d %H:%M:%S'),
-            utc_date=timestamp.strftime('%Y-%m-%d'),
-            utc_time=timestamp.strftime('%H:%M:%S')
+            timestamp=timestamp
         ))
 
     return ohlcv_data
