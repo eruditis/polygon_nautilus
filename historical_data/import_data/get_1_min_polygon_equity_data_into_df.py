@@ -1,18 +1,15 @@
-import traceback
-import pandas as pd
-from datetime import datetime, date, timedelta
-import time
-
-import pytz
-
-import config
-from datetime import timezone
 import asyncio
+import config
+from datetime import datetime, date, timedelta, timezone
+import os
+import pandas as pd
+from polygon import ReferenceClient, StocksClient
+import pytz
 from sqlmodel__polygon_1_min_ohlcv import Polygon1MinOHLCV
+import time
+import traceback
 
 # import uvloop  # Unix only
-from polygon import StocksClient
-from polygon import ReferenceClient
 
 key = config.polygon_key
 
@@ -69,8 +66,6 @@ async def get_bar_data(stocks_client, ticker: str, start_date, end_date):
     return ohlcv_data
 
 
-
-
 def get_polygon_key():
     return config.polygon_key
 
@@ -90,14 +85,12 @@ def ticker_factory():
         ref_client.close()
 
 
-import os
-
 async def main():
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
     try:
-        start_date = date(2014, 4, 1)
-        end_date = date(2024, 3, 26)
+        start_date = date(2014, 6, 1)
+        end_date = date(2014, 7, 1)
         
         # Create the .data directory if it doesn't exist
         os.makedirs(".data", exist_ok=True)
