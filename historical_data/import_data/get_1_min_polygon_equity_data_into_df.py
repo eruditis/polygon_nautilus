@@ -78,7 +78,7 @@ def ticker_factory():
         tickers = ref_client.get_tickers(market='stocks', all_pages=True, merge_all_pages=True)
         # filter here if you are just testing, or need to skip symbols
         # tickers = [d for d in tickers if d['ticker'] in symbols]
-        tickers = [d for d in tickers if d['ticker'] == 'QQQ']
+        tickers = [d for d in tickers if d['ticker'] == 'SPHB']
         print("Tickers retrieved")
         return tickers
     finally:
@@ -89,8 +89,8 @@ async def main():
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
     try:
-        start_date = date(2014, 6, 1)
-        end_date = date(2014, 7, 1)
+        start_date = date(2022, 6, 1)
+        end_date = date(2023, 7, 1)
         
         # Create the .data directory if it doesn't exist
         os.makedirs(".data", exist_ok=True)
