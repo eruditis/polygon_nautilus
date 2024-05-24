@@ -117,7 +117,8 @@ def ticker_factory():
         tickers = ref_client.get_tickers(market='stocks', all_pages=True, merge_all_pages=True)
         # filter here if you are just testing, or need to skip symbols
         # tickers = [d for d in tickers if d['ticker'] in symbols]
-        tickers = [d for d in tickers if d['ticker'] == 'QQQ']
+        # tickers = [d for d in tickers if d['ticker'] == 'QQQ']
+        tickers = [d for d in tickers if d['ticker'] == 'SPHB']
         print("Tickers retrieved")
         return tickers
     finally:
@@ -128,10 +129,10 @@ async def main():
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
     try:
-        catalog_path = "C:/Repos/polygon_nautilus/.data/polygon/1_min_bar"
+        catalog_path = "~/repos/polygon_nautilus/.data/polygon/1_min_bar"
         catalog = ParquetDataCatalog(catalog_path)
         start_date = date(2014, 4, 1)
-        end_date = date(2024, 3, 26)
+        end_date = date(2024, 4, 1)
 
         ticker_list = ticker_factory()
         for ticker in ticker_list:
