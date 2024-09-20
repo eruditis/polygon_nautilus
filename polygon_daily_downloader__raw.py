@@ -13,6 +13,7 @@ from pandas import DataFrame
 from sqlmodel__polygon_1_min_ohlcv import Polygon1MinOHLCV
 from datetime import datetime, date, timedelta, timezone
 from polygon import ReferenceClient, StocksClient
+from tables.polygon_stg.ohlcv__crud import upsert_delta_table
 
 key = config.polygon_key
 
@@ -129,57 +130,57 @@ def ticker_factory():
         ref_client.close()
 
 
-async def download_and_save_data(stocks_client, ticker, start_date, end_date, dataset, data_dir):
-    """Download data for the ticker and save to Parquet, and update the index with retries."""
-
-    while True:
-        try:
-            print(f"Attempting to retrieve data for {ticker} from {start_date} to {end_date}")
-            ticker_dict = await get_bar_data(stocks_client, ticker['ticker'], start_date, end_date)
-            # ticker_dict = await get_bar_data(stocks_client, ticker, start_date, end_date)
-
-            if ticker_dict:
-                df = pd.DataFrame(ticker_dict)
-                df.set_index('timestamp', inplace=True)
-                df = df[
-                    (df.index >= pd.Timestamp(start_date, tz='UTC')) & (df.index <= pd.Timestamp(end_date, tz='UTC'))]
-
-                # Create the directory if it doesn't exist
-                # output_dir = os.path.join(data_dir, "raw", dataset)
-                os.makedirs(data_dir, exist_ok=True)  # This ensures the directory exists
-
-                # Save to Parquet
-                output_file = os.path.join(data_dir, f"{ticker['ticker']}_{start_date}_{end_date}_{dataset}.parquet")
-                df.to_parquet(output_file, index=True)
-                print(f"Persisted data for {ticker} from {start_date} to {end_date} to {output_file}")
-
-                # Update the index
-                update_parquet_index({
-                    'ticker': ticker,
-                    'dataset': dataset,
-                    'start_date': start_date,
-                    'end_date': end_date
-                }, dataset_type=dataset)
-            else:
-                print(f"No data for {ticker} from {start_date} to {end_date}")
-
-            # Break the loop since the data was successfully retrieved and saved
-            break
-
-        except Exception as e:
-            # Log the error, retry after a short pause
-            print(f"Error while downloading data for {ticker}: {e}")
-            traceback.print_exc()
-            print(f"Retrying download for {ticker} after a short delay...")
-            await asyncio.sleep(3)  # Pause before retrying
-
-            try:
-                # Re-initialize the StocksClient in case it needs a fresh connection
-                await stocks_client.close()
-            except Exception:
-                pass  # Safeguard if close fails
-
-            stocks_client = StocksClient(config.polygon_key, use_async=True, read_timeout=120)
+# async def download_and_save_data(stocks_client, ticker, start_date, end_date, dataset, data_dir):
+#     """Download data for the ticker and save to Parquet, and update the index with retries."""
+#
+#     while True:
+#         try:
+#             print(f"Attempting to retrieve data for {ticker} from {start_date} to {end_date}")
+#             ticker_dict = await get_bar_data(stocks_client, ticker['ticker'], start_date, end_date)
+#             # ticker_dict = await get_bar_data(stocks_client, ticker, start_date, end_date)
+#
+#             if ticker_dict:
+#                 df = pd.DataFrame(ticker_dict)
+#                 df.set_index('timestamp', inplace=True)
+#                 df = df[
+#                     (df.index >= pd.Timestamp(start_date, tz='UTC')) & (df.index <= pd.Timestamp(end_date, tz='UTC'))]
+#
+#                 # Create the directory if it doesn't exist
+#                 # output_dir = os.path.join(data_dir, "raw", dataset)
+#                 os.makedirs(data_dir, exist_ok=True)  # This ensures the directory exists
+#
+#                 # Save to Parquet
+#                 output_file = os.path.join(data_dir, f"{ticker['ticker']}_{start_date}_{end_date}_{dataset}.parquet")
+#                 df.to_parquet(output_file, index=True)
+#                 print(f"Persisted data for {ticker} from {start_date} to {end_date} to {output_file}")
+#
+#                 # Update the index
+#                 update_parquet_index({
+#                     'ticker': ticker,
+#                     'dataset': dataset,
+#                     'start_date': start_date,
+#                     'end_date': end_date
+#                 }, dataset_type=dataset)
+#             else:
+#                 print(f"No data for {ticker} from {start_date} to {end_date}")
+#
+#             # Break the loop since the data was successfully retrieved and saved
+#             break
+#
+        # except Exception as e:
+        #     # Log the error, retry after a short pause
+        #     print(f"Error while downloading data for {ticker}: {e}")
+        #     traceback.print_exc()
+        #     print(f"Retrying download for {ticker} after a short delay...")
+        #     await asyncio.sleep(3)  # Pause before retrying
+        #
+        #     try:
+        #         # Re-initialize the StocksClient in case it needs a fresh connection
+        #         await stocks_client.close()
+        #     except Exception:
+        #         pass  # Safeguard if close fails
+        #
+        #     stocks_client = StocksClient(config.polygon_key, use_async=True, read_timeout=120)
 
 
 def get_index_directory() -> str:
@@ -231,6 +232,42 @@ def update_parquet_index(new_entry, dataset_type):
     df.to_parquet(index_filepath, index=True)
 
 
+async def download_and_save_data(stocks_client, ticker, start_date, end_date, dataset, data_dir):
+    """Download data for the ticker and save to Delta Lake, updating the index with retries."""
+    while True:
+        try:
+            print(f"Attempting to retrieve data for {ticker} from {start_date} to {end_date}")
+            ticker_dict = await get_bar_data(stocks_client, ticker['ticker'], start_date, end_date)
+
+            if ticker_dict:
+                df = pd.DataFrame(ticker_dict)
+                df.set_index('timestamp', inplace=True)
+                df = df[(df.index >= pd.Timestamp(start_date, tz='UTC')) & (df.index <= pd.Timestamp(end_date))]
+
+                # Upsert into Delta Lake
+                upsert_delta_table(data_dir, df)
+
+                print(f"Persisted data for {ticker} from {start_date} to {end_date} into Delta Lake")
+            else:
+                print(f"No data for {ticker} from {start_date} to {end_date}")
+
+            break
+        except Exception as e:
+            # Log the error, retry after a short pause
+            print(f"Error while downloading data for {ticker}: {e}")
+            traceback.print_exc()
+            print(f"Retrying download for {ticker} after a short delay...")
+            await asyncio.sleep(3)  # Pause before retrying
+
+            try:
+                # Re-initialize the StocksClient in case it needs a fresh connection
+                await stocks_client.close()
+            except Exception:
+                pass  # Safeguard if close fails
+
+            stocks_client = StocksClient(config.polygon_key, use_async=True, read_timeout=120)
+
+
 async def main(dataset:str='1-min-ohlcv'):
     stocks_client = StocksClient(get_polygon_key(), use_async=True, read_timeout=120)
 
@@ -270,4 +307,3 @@ if __name__ == '__main__':
     print('program start')
     asyncio.run(main())
     print('program end')
-    
