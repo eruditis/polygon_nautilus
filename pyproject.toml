@@ -1,18 +1,19 @@
-[tool.poetry]
+[project]
 name = "polygon-nautilus"
 version = "0.1.0"
 description = ""
-authors = ["Your Name <you@example.com>"]
-readme = "README.md"
+authors = [{ name = "Your Name", email = "you@example.com" }]
+# Raised from ">=3.10,<3.13": nautilus-trader >=1.202 requires Python >=3.12.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "polygon>=1.1.2,<2.0.0",
+    "black>=23.9.1,<24.0.0",
+    "flake8>=6.1.0,<7.0.0",
+    # Was pinned 1.189.0, which no longer exists on PyPI (oldest surviving is
+    # 1.202.0). Upgraded; see handover note about nautilus API changes.
+    "nautilus-trader>=1.202.0,<2.0.0",
+    "uvloop>=0.21.0",
+]
 
-[tool.poetry.dependencies]
-python = ">=3.10,<3.12"
-polygon = "^1.1.2"
-black = "^23.9.1"
-flake8 = "^6.1.0"
-nautilus-trader = "^1.180.0"
-
-
-[build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+[tool.uv]
+package = false

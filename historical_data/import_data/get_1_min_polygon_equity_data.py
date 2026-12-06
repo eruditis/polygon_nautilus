@@ -5,20 +5,30 @@ import time
 import config
 from datetime import timezone
 import asyncio
-from nautilus_trader.persistence.wranglers import BarDataWrangler
 from nautilus_trader.model.currencies import USD
-from nautilus_trader.model.data.bar import BarType, BarSpecification
 from nautilus_trader.model.enums import AssetClass, AggregationSource, BarAggregation, PriceType
 from nautilus_trader.model.identifiers import InstrumentId
 from nautilus_trader.model.identifiers import Symbol
 from nautilus_trader.model.identifiers import Venue
-from nautilus_trader.model.instruments.equity import Equity
 from nautilus_trader.model.objects import Price
 from nautilus_trader.model.objects import Quantity
-from nautilus_trader.persistence.catalog import ParquetDataCatalog
-from nautilus_trader.persistence.external.core import write_objects
+# from nautilus_trader.persistence.catalog import ParquetDataCatalog
+from nautilus_trader.persistence.catalog.parquet import ParquetDataCatalog
 
-# import uvloop  # Unix only
+
+import nautilus_trader.persistence
+# from nautilus_trader.persistence import BarDataWrangler
+
+# from nautilus_trader.model.data.bar import BarType, BarSpecification
+from nautilus_trader.model.data import BarType, BarSpecification
+
+# from nautilus_trader.model.instruments.equity import Equity
+from nautilus_trader.model.instruments import Equity
+
+# from nautilus_trader.persistence.external.core import write_objects
+
+
+import uvloop  # Unix only
 from polygon import StocksClient
 from polygon import ReferenceClient
 
@@ -120,7 +130,7 @@ async def main():
         catalog_path = "C:/Data/Polygon/1_min_bar"
         catalog = ParquetDataCatalog(catalog_path)
         start_date = date(2000, 1, 1)
-        end_date = date(2022, 11, 13)
+        end_date = date(2024, 3, 22)
 
         ticker_list = ticker_factory()
         for ticker in ticker_list:
@@ -201,7 +211,7 @@ async def main():
 
 
 if __name__ == '__main__':
-    # asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())  # Unix only
+    asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())  # Unix only
     print('program start')
     asyncio.run(main())
     print('program end')
